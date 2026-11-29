@@ -74,6 +74,10 @@
       url = "github:sjhgvr/oisd";
       flake = false;
     };
+    rom = {
+      url = "github:manic-systems/rom";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     copyparty = {
       url = "github:9001/copyparty";
       inputs = {

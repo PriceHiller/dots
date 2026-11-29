@@ -28,5 +28,21 @@
         '';
       });
       davfs2 = inputs.nixpkgs-stable.legacyPackages.${final.stdenv.hostPlatform.system}.davfs2;
+      rom = inputs.rom.packages.${final.stdenv.hostPlatform.system}.rom.overrideAttrs (oldAttrs: {
+        # Delegate to Nix's Zsh completer instead of duplicating its command list.
+        postInstall =
+          (oldAttrs.postInstall or "")
+          +
+          # bash
+          ''
+            mkdir -p "$out/share/zsh/site-functions"
+            cat > "$out/share/zsh/site-functions/_rom" <<'EOF'
+            #compdef rom
+            local -a words=( "''${words[@]}" )
+            words[1]=nix
+            _normal
+            EOF
+          '';
+      });
     };
 }

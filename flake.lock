@@ -1788,6 +1788,26 @@
         "type": "github"
       }
     },
+    "rom": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795966715,
+        "narHash": "sha256-wMCsgexxOMss4cz50G1wN3aIAY/yUeGayvs3rx6/e6U=",
+        "owner": "manic-systems",
+        "repo": "rom",
+        "rev": "00f4aec6abe8646126e5f876cf3c2fc6ce7ef1d1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "manic-systems",
+        "repo": "rom",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "Eph": "Eph",
@@ -1820,6 +1840,7 @@
         "opencode": "opencode",
         "resume": "resume",
         "rofi-tools": "rofi-tools",
+        "rom": "rom",
         "secrets": "secrets",
         "treefmt-nix": "treefmt-nix_7",
         "zsh-completions": "zsh-completions"
