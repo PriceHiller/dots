@@ -276,7 +276,11 @@ return {
                 { "@lsp.typemod.variable.global", { fg = colors.lightBlue } },
 
                 -- Markup specific
-                { "@markup.raw", { fg = colors.springViolet2, bg = colors.sumiInk1 } },
+                { "Bold", { fg = colors.autumnYellow, bold = true, nocombine = false } },
+                { "Italic", { fg = colors.sakuraPink, italic = true, nocombine = false } },
+                { "@markup.strong", { link = "Bold" } },
+                { "@markup.italic", { link = "Italic" } },
+                { "@markup.raw", { fg = colors.oniViolet2, bg = colors.sumiInk1 } },
                 { "@markup.raw.block", select_hl("@markup.raw", { "fg" }) },
                 { "@markup.raw.delimiter", { link = "@punctuation.delimiter" } },
                 {
