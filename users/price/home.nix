@@ -1,6 +1,7 @@
 {
   pkgs,
   config,
+  inputs,
   lib,
   osConfig,
   ...
@@ -26,7 +27,14 @@ in
       "${config.home.homeDirectory}/.ssh/id_ed25519"
     ];
   };
-  imports = [ ./conf ];
+  imports = [
+    ./conf
+    inputs.Eph.homeManagerModules.default
+  ];
+  programs.eph = {
+    enable = pkgs.stdenv.hostPlatform.isLinux;
+    opencode.enable = true;
+  };
   programs.home-manager.enable = true;
   home = {
     stateVersion = "${osConfig.system.stateVersion}";

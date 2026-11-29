@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "Eph": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "ext/Eph",
+        "type": "path"
+      },
+      "original": {
+        "path": "ext/Eph",
+        "type": "path"
+      },
+      "parent": []
+    },
     "MailWatch": {
       "inputs": {
         "nixpkgs": [
@@ -1774,6 +1790,7 @@
     },
     "root": {
       "inputs": {
+        "Eph": "Eph",
         "MailWatch": "MailWatch",
         "agenix": "agenix",
         "blog": "blog",

@@ -97,6 +97,10 @@
         nixpkgs.follows = "nixpkgs";
       };
     };
+    Eph = {
+      url = ./ext/Eph/.;
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     ncro = {
       url = "github:manic-systems/ncro";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -267,6 +271,7 @@
                     };
                   }
                   inputs.ncro.nixosModules.default
+                  inputs.Eph.nixosModules.default
                   inputs.hyprland.nixosModules.default
                   inputs.nix-post-build-hook-queue.nixosModules.default
                   inputs.nixos-facter-modules.nixosModules.facter
