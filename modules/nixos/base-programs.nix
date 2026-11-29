@@ -67,6 +67,8 @@ in
         traceroute
         mtr
         bubblewrap
+        nix-output-monitor
+        rom
       ];
     };
 

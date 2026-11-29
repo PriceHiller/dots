@@ -120,7 +120,6 @@ in
         easyeffects
         egl-wayland
         brightnessctl
-        nix-output-monitor
         sops
         tree-sitter
         strawberry

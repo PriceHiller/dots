@@ -16,6 +16,13 @@ in
 
   nixpkgs.config.allowUnfree = true;
 
+  programs.nh = {
+    enable = true;
+    clean.enable = true;
+    clean.extraArgs = "--keep 5 --keep-since 7d";
+    flake = "/home/users/price/.config/home-manager/";
+  };
+
   systemd.services.generate-nix-cache-config = {
     description = "Generate nix cache config with credentials";
     wantedBy = [ "nix-daemon.service" ];
@@ -77,10 +84,6 @@ in
       log-lines = 100;
       max-jobs = "auto";
       secret-key-files = [ config.age.secrets.nix-cache-signing-key.path ];
-    };
-    gc = {
-      automatic = true;
-      options = "--delete-older-than 7d";
     };
   };
 

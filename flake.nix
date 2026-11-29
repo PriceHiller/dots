@@ -162,13 +162,13 @@
             pkgs.writeShellApplication {
               name = "nixos-rebuild-wrapper";
               runtimeInputs = with pkgs; [
-                nix-output-monitor
+                nh
                 nixos-rebuild
                 hostname
               ];
               text =
                 let
-                  cmd = ''sudo --preserve-env=SSH_AUTH_SOCK nixos-rebuild switch --flake ".#$(hostname)" --accept-flake-config --log-format internal-json -v |& nom --json'';
+                  cmd = ''nh os switch ".#$(hostname)" --accept-flake-config'';
                 in
                 ''
                   MSG="Switching to NixOS configuration: '$(hostname)'"
