@@ -6,4 +6,4 @@
 	url = https://git.pricehiller.com/price/MailWatch.git
 [submodule "ext/Eph"]
 	path = ext/Eph
-	url = /home/price/Projects/Git/Eph
+	url = https://git.pricehiller.com/price/eph.git
