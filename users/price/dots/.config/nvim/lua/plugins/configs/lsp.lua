@@ -72,40 +72,6 @@ return {
         lazy = false,
         config = false,
     },
-    (function()
-        local filetypes = {
-            "javascript",
-            "javascriptreact",
-            "typescript",
-            "typescriptreact",
-            "vue",
-            "mdx",
-        }
-        return {
-            "pmizio/typescript-tools.nvim",
-            dependencies = { "nvim-lua/plenary.nvim" },
-            event = "VeryLazy",
-            config = function()
-                require("typescript-tools").setup({
-                    filetypes = filetypes,
-                    config = {
-                        on_attach = function(client, _)
-                            client.server_capabilities.documentFormattingProvider = false
-                            client.server_capabilities.documentRangeFormattingProvider = false
-                            client.server_capabilities.documentOnTypeFormattingProvider = nil
-                        end,
-                    },
-                    settings = {
-                        tsserver_plugins = {
-                            "@vue/typescript-plugin",
-                            "@styled/typescript-styled-plugin",
-                            "@mdx-js/typescript-plugin",
-                        },
-                    },
-                })
-            end,
-        }
-    end)(),
     {
         "neovim/nvim-lspconfig",
         event = { "BufReadPre", "BufNewFile" },
