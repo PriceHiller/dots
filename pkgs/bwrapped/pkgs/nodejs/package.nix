@@ -34,6 +34,7 @@ let
       });
       runScript = "${nodeDispatcher}";
     };
+    fhsenv.opts.allowNestedUserNamespaces = true;
 
     sockets = {
       wayland = false;
