@@ -100,10 +100,25 @@ return {
                 },
             })
 
+            local statuscolumn = "%{%v:lua.require('statuscol').get_statuscol_string()%}"
+
             vim.api.nvim_create_user_command("SCol", function()
-                vim.wo.statuscolumn = "%{%v:lua.require('statuscol').get_statuscol_string()%}"
+                vim.wo.statuscolumn = statuscolumn
             end, {
                 desc = "Set the current `statuscolumn` to statuscol.nvim's",
+            })
+
+            -- Neogit resets both window options before setting the filetype.
+            vim.api.nvim_create_autocmd("FileType", {
+                group = vim.api.nvim_create_augroup("StatuscolNeogit", { clear = true }),
+                pattern = "NeogitStatus",
+                desc = "Restore statuscol.nvim in Neogit's status window",
+                callback = function(event)
+                    for _, win in ipairs(vim.fn.win_findbuf(event.buf)) do
+                        vim.wo[win].statuscolumn = statuscolumn
+                        vim.wo[win].foldcolumn = "auto:1"
+                    end
+                end,
             })
         end,
     },
