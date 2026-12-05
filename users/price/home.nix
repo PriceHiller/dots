@@ -24,7 +24,6 @@ in
   age = {
     identityPaths = [
       "${config.home.homeDirectory}/.ssh/age-key"
-      "${config.home.homeDirectory}/.ssh/id_ed25519"
     ];
   };
   imports = [

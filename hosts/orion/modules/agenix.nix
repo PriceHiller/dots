@@ -1,9 +1,9 @@
 { config, pkgs, ... }:
 {
   age = {
-    ageBin = "PATH=${pkgs.age-plugin-yubikey}/bin:$PATH ${pkgs.rage}/bin/rage";
+    ageBin = "PATH=${pkgs.age-plugin-yubikey}/bin:$PATH ${pkgs.age}/bin/age";
     identityPaths = [
-      (config.environment.persistence.ephemeral.persistentStoragePath + "/ssh_host_ed25519_key")
+      (config.environment.persistence.ephemeral.persistentStoragePath + "/age/age-key")
     ];
   };
 }

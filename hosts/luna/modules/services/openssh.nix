@@ -10,6 +10,12 @@
         );
         type = "ed25519";
       }
+      {
+        path = (
+          config.environment.persistence.ephemeral.persistentStoragePath + "/etc/ssh/id_ssh_host_key"
+        );
+        type = "mldsa44-ed25519";
+      }
     ];
     settings.PerSourcePenaltyExemptList = lib.strings.concatStringsSep "," [
       "192.168.0.0/22"
