@@ -13,6 +13,8 @@ in
       };
       certs = {
         ${baseDomain} = {
+          # TODO: Migrate to PQ key once LetsEncrypt supports it
+          keyType = "ec384";
           domain = "${baseDomain}";
           extraDomainNames = [
             "price-hiller.com"
