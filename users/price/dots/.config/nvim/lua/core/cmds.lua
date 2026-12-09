@@ -1,5 +1,3 @@
-local utils = require("utils.funcs")
-
 local M = {}
 M.setup = function()
     -- If invoked as a preview callback, performs 'inccommand' preview by
@@ -114,7 +112,7 @@ M.setup = function()
         desc = "Create tempfile and cd to its directory",
     })
 
-    utils.alias_cmd("T", "Tmp")
+    require("alias").alias_cmd("T", "Tmp")
 end
 
 return M

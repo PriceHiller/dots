@@ -97,6 +97,7 @@ return {
                 keymap = vim.tbl_extend("error", { preset = "none" }, blink_keymap),
 
                 cmdline = {
+                    sources = { default = { "buffer", "cmdline", "cmd_aliases" } },
                     completion = {
                         list = {
                             selection = { preselect = false, auto_insert = true },
@@ -148,6 +149,10 @@ return {
                         },
                     },
                     providers = {
+                        cmd_aliases = {
+                            name = "Command Aliases",
+                            module = "alias.blink",
+                        },
                         buffer = {
                             score_offset = -5,
                             opts = {

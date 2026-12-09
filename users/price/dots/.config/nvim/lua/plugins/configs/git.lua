@@ -1,5 +1,3 @@
-local utils = require("utils.funcs")
-
 return {
     {
         "lewis6991/gitsigns.nvim",
@@ -10,7 +8,7 @@ return {
             { "[g", "<cmd>Gitsigns prev_hunk<CR><CR>", desc = "Gitsigns: Prev Hunk" },
         },
         init = function()
-            utils.alias_cmd("Gs", "Gitsigns")
+            require("alias").alias_cmd("Gs", "Gitsigns")
         end,
         config = function()
             require("gitsigns").setup({
