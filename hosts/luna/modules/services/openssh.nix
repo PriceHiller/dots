@@ -6,12 +6,6 @@
     hostKeys = [
       {
         path = (
-          config.environment.persistence.ephemeral.persistentStoragePath + "/etc/ssh/ssh_host_ed25519_key"
-        );
-        type = "ed25519";
-      }
-      {
-        path = (
           config.environment.persistence.ephemeral.persistentStoragePath + "/etc/ssh/id_ssh_host_key"
         );
         type = "mldsa44-ed25519";
