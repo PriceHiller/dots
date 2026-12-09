@@ -1,0 +1,1 @@
+require("plugin.hover").setup()
