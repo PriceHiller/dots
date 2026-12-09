@@ -1,0 +1,188 @@
+local M = {}
+
+---@alias OpencodeFoldChunks [string, string|string[]][]
+local base = "@opencode.fold.text"
+local batch = "@opencode.fold.group"
+local tool = "@opencode.fold.tool"
+local path = "@opencode.fold.path"
+local read_range = "@opencode.fold.range"
+local matches = "@opencode.fold.matches"
+
+local function default_highlights()
+    for name, link in pairs({
+        [base] = "Folded",
+        [batch] = "Title",
+        [batch .. ".tools"] = batch,
+        [batch .. ".explore"] = batch,
+        [tool] = "Identifier",
+        [path] = "Directory",
+        [read_range] = "Special",
+        [matches] = "Number",
+    }) do
+        vim.api.nvim_set_hl(0, name, { link = link, default = true })
+    end
+end
+default_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", { callback = default_highlights })
+
+---@param win integer
+---@return integer
+function M.width(win)
+    local info = vim.fn.getwininfo(win)[1]
+    return vim.api.nvim_win_get_width(win) - (info and info.textoff or 0)
+end
+
+-- Keep truncation and the reserved range separate from the visible label.
+---@param group OpencodeToolFold
+---@param width integer
+---@return string label, string ellipsis, string suffix
+local function fit(group, width)
+    local label = group.label
+    local suffix = group.read_range or ""
+    local suffix_width = vim.fn.strdisplaywidth(suffix)
+    if width > suffix_width + #"Read " then
+        width = width - suffix_width
+    else
+        suffix = ""
+    end
+    if vim.fn.strdisplaywidth(label) <= width then
+        return label, "", suffix
+    end
+    local budget = width - vim.fn.strdisplaywidth("…")
+    if budget < 0 then
+        return "", "", suffix
+    end
+    local low, high = 0, vim.fn.strchars(label, true)
+    while low < high do
+        local mid = math.floor((low + high + 1) / 2)
+        if vim.fn.strdisplaywidth(vim.fn.strcharpart(label, 0, mid, true)) <= budget then
+            low = mid
+        else
+            high = mid - 1
+        end
+    end
+    return vim.fn.strcharpart(label, 0, low, true), "…", suffix
+end
+
+---@param group OpencodeToolFold
+---@param width integer
+---@return string
+function M.text(group, width)
+    local label, ellipsis, suffix = fit(group, width)
+    return label .. ellipsis .. suffix
+end
+
+---@param chunks OpencodeFoldChunks
+---@param text string
+---@param hl? string
+local function append(chunks, text, hl)
+    if text ~= "" then
+        chunks[#chunks + 1] = { text, hl and { base, hl } or base }
+    end
+end
+
+---@type table<string, vim.treesitter.Query>
+local queries = {}
+for _, lang in ipairs({ "bash", "regex" }) do
+    local ok, query = pcall(vim.treesitter.query.get, lang, "highlights")
+    if ok then
+        queries[lang] = query
+    end
+end
+
+-- Keep rendering caches out of the layout: M.apply compares folds by value.
+---@class OpencodeFoldCapture
+---@field first integer
+---@field last integer
+---@field hl string
+---@field priority integer
+
+---@type table<OpencodeToolFold, OpencodeFoldCapture[]>
+local captures = setmetatable({}, { __mode = "k" })
+
+---@param chunks OpencodeFoldChunks
+---@param group OpencodeToolFold
+---@param lang "bash"|"regex"
+---@param source string
+---@param visible string
+local function append_syntax(chunks, group, lang, source, visible)
+    local query = queries[lang]
+    if not query or visible == "" then
+        append(chunks, visible)
+        return
+    end
+    if not captures[group] then
+        local ranges = {}
+        -- Parse before truncation. An unfamiliar regex dialect stays plain
+        -- rather than showing captures recovered from a syntax error.
+        local tree = vim.treesitter.get_string_parser(source, lang):parse()[1]
+        if tree and (lang ~= "regex" or not tree:root():has_error()) then
+            for id, node, metadata in query:iter_captures(tree:root(), source) do
+                local range = vim.treesitter.get_range(node, source, metadata[id])
+                ranges[#ranges + 1] = {
+                    first = range[3] + 1,
+                    last = range[6],
+                    hl = "@" .. query.captures[id] .. "." .. lang,
+                    priority = tonumber((metadata[id] or {}).priority or metadata.priority) or 100,
+                }
+            end
+        end
+        captures[group] = ranges
+    end
+    local highlights = {}
+    for _, capture in ipairs(captures[group]) do
+        for i = capture.first, math.min(capture.last, #visible) do
+            if not highlights[i] or capture.priority >= highlights[i].priority then
+                highlights[i] = capture
+            end
+        end
+    end
+    local first = 1
+    while first <= #visible do
+        local capture = highlights[first]
+        local after = first + 1
+        while after <= #visible and highlights[after] == capture do
+            after = after + 1
+        end
+        append(chunks, visible:sub(first, after - 1), capture and capture.hl)
+        first = after
+    end
+end
+
+---@param group OpencodeToolFold
+---@param width integer
+---@return OpencodeFoldChunks
+function M.chunks(group, width)
+    local label, ellipsis, suffix = fit(group, width)
+    local chunks = {}
+    if group.tool then
+        local name = group.label:match("^%S+") or ""
+        append(chunks, label:sub(1, #name), tool)
+        local detail = label:sub(#name + 1)
+        append(chunks, detail:sub(1, 1)) -- separator after the tool name
+        detail = detail:sub(2)
+        if group.path then
+            append(chunks, detail:sub(1, #group.path), path)
+            detail = detail:sub(#group.path + 1)
+        end
+        if group.tool == "eph" or group.tool == "shell" then
+            append_syntax(chunks, group, "bash", group.label:sub(#name + 2), detail)
+        elseif group.pattern and group.pattern ~= "" then
+            if group.path then
+                append(chunks, detail:sub(1, 1))
+                detail = detail:sub(2)
+            end
+            append_syntax(chunks, group, "regex", group.pattern, detail:sub(1, #group.pattern))
+            append(chunks, detail:sub(#group.pattern + 1), matches)
+        else
+            append(chunks, detail)
+        end
+    else
+        append(chunks, label, group.group_type and (batch .. "." .. group.group_type) or batch)
+    end
+    append(chunks, ellipsis)
+    append(chunks, suffix, read_range)
+    return chunks
+end
+
+return M

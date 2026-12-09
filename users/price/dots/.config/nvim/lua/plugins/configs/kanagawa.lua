@@ -13,6 +13,18 @@ return {
                 transparent = true,
                 globalStatus = true,
                 theme = "wave",
+                overrides = function()
+                    return {
+                        ["@opencode.fold.text"] = { link = "Folded" },
+                        ["@opencode.fold.group"] = { link = "Title" },
+                        ["@opencode.fold.group.tools"] = { link = "@opencode.fold.group" },
+                        ["@opencode.fold.group.explore"] = { link = "@opencode.fold.group" },
+                        ["@opencode.fold.tool"] = { link = "Identifier" },
+                        ["@opencode.fold.path"] = { link = "Directory" },
+                        ["@opencode.fold.range"] = { link = "Special" },
+                        ["@opencode.fold.matches"] = { link = "Number" },
+                    }
+                end,
                 colors = {
                     theme = {
                         all = {
