@@ -78,6 +78,7 @@ in
   nix.settings.substituters = lib.mkForce [
     "http://${config.services.ncro.settings.server.listen}?trusted=true"
   ];
+  nix.settings.narinfo-cache-negative-ttl = 60;
 
   environment.persistence.ephemeral.directories = [
     {
