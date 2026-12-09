@@ -153,6 +153,8 @@ in
       actionlint
       netcoredbg
       mdx-language-server
+      ty
+      pyrefly
     ];
   };
   xdg = {
