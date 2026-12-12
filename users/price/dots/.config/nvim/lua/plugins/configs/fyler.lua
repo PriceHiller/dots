@@ -176,6 +176,7 @@ return {
             },
         },
         config = function()
+            require("plugin.fyler_fixes").setup()
             require("fyler").setup({
                 auto_confirm_simple_mutation = true,
                 kind = "split_left_most",
@@ -190,6 +191,7 @@ return {
                 follow_root_dir = true,
                 extensions = {
                     git = { enabled = true },
+                    git_ignored = { enabled = true },
                     watcher = { enabled = true },
                 },
                 hooks = {
