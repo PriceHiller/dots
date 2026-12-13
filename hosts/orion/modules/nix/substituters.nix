@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   pkgs,
   lib,
   ...
@@ -45,6 +46,14 @@ in
 
   services.ncro = {
     enable = true;
+    # Ensure ncro sends a user agent -- some filtering will block requests w/out a user agent
+    package = inputs.ncro.packages.${pkgs.stdenv.hostPlatform.system}.ncro.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace crates/upstream/src/lib.rs \
+          --replace-fail 'RotatingClient::new(reqwest::Client::builder)' \
+            'RotatingClient::new(|| reqwest::Client::builder().user_agent("ncro/${old.version}"))'
+      '';
+    });
     netrcFile = ncro-netrc-file;
     port = 8081;
     openFirewall = false;
