@@ -23,6 +23,7 @@ return {
         cmd = { "Opencode" },
         config = function()
             local opencode = require("opencode")
+            require("plugin.opencode_permissions")
             local on_data_rendered = require("plugin.opencode_folds").setup({}) -- Tool names to expand by default
 
             opencode.setup({
