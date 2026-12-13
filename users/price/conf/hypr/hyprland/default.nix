@@ -6,6 +6,7 @@
 }:
 let
   luaDir = "${config.home.homeDirectory}/.config/home-manager/users/price/conf/hypr/hyprland/lua";
+  hyprcapture = inputs.hyprcapture.packages.${pkgs.stdenv.hostPlatform.system}.hyprcapture;
 in
 {
   # All Hyprland configuration lives in `./lua/`. The legacy nix-defined
@@ -18,7 +19,13 @@ in
     configType = "lua";
     extraConfig = ''require("./lua")'';
     plugins = [
-      inputs.hyprcapture.packages.${pkgs.stdenv.hostPlatform.system}.hyprcapture
+      # HyprCapture 0.7.0 expects a single radius; Hyprland now returns per-corner radii.
+      (hyprcapture.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/plugin/artifact_capture.cpp \
+            --replace-fail 'window->presentation().rounding()' 'window->presentation().rounding().max()'
+        '';
+      }))
     ];
   };
 
