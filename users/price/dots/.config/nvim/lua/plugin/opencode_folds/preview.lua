@@ -4,6 +4,10 @@ local M = {}
 local base = "@opencode.fold.text"
 local batch = "@opencode.fold.group"
 local tool = "@opencode.fold.tool"
+local eph_name = "@opencode.fold.eph.name"
+local eph_action = "@opencode.fold.eph.action"
+local eph_id = "@opencode.fold.eph.id"
+local eph_punctuation = "@opencode.fold.eph.punctuation"
 local path = "@opencode.fold.path"
 local read_range = "@opencode.fold.range"
 local matches = "@opencode.fold.matches"
@@ -17,6 +21,10 @@ local function default_highlights()
         [batch .. ".tools"] = batch,
         [batch .. ".explore"] = batch,
         [tool] = "Identifier",
+        [eph_name] = tool,
+        [eph_action] = "Keyword",
+        [eph_id] = "String",
+        [eph_punctuation] = "Delimiter",
         [path] = "Directory",
         [read_range] = "Special",
         [matches] = "Number",
@@ -84,6 +92,40 @@ local function append(chunks, text, hl)
     if text ~= "" then
         chunks[#chunks + 1] = { text, hl and { base, hl } or base }
     end
+end
+
+---Split the visible prefix, including labels clipped inside an action or ID.
+---@param visible string
+---@return [string, string][]
+function M.eph_chunks(visible)
+    ---@type [string, string][]
+    local chunks = {}
+    ---@param text string
+    ---@param hl string
+    local function add(text, hl)
+        if text ~= "" then
+            chunks[#chunks + 1] = { text, hl }
+        end
+    end
+    local bracket = visible:find("[", 1, true)
+    local head = bracket and visible:sub(1, bracket - 1) or visible
+    local colon = head:find(":", 1, true)
+    if colon then
+        add(head:sub(1, colon - 1), eph_name)
+        add(":", eph_punctuation)
+        add(head:sub(colon + 1), eph_action)
+    else
+        add(head, eph_name)
+    end
+    if bracket then
+        local closed = visible:sub(-1) == "]"
+        add("[", eph_punctuation)
+        add(visible:sub(bracket + 1, closed and -2 or -1), eph_id)
+        if closed then
+            add("]", eph_punctuation)
+        end
+    end
+    return chunks
 end
 
 ---@type table<string, vim.treesitter.Query>
@@ -162,7 +204,13 @@ function M.chunks(group, width)
     local chunks = {}
     if group.tool then
         local name = group.label:match("^%S+") or ""
-        append(chunks, label:sub(1, #name), tool)
+        if group.tool == "eph" then
+            for _, chunk in ipairs(M.eph_chunks(label:sub(1, #name))) do
+                append(chunks, chunk[1], chunk[2])
+            end
+        else
+            append(chunks, label:sub(1, #name), tool)
+        end
         local detail = label:sub(#name + 1)
         append(chunks, detail:sub(1, 1)) -- separator after the tool name
         detail = detail:sub(2)

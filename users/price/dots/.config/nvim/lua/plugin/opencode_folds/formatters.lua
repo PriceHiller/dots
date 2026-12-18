@@ -2,6 +2,7 @@ local config = require("opencode.config")
 local formatter = require("opencode.ui.formatter.utils")
 local icons = require("opencode.ui.icons")
 local registry = require("opencode.ui.formatter.tool_registry")
+local preview = require("plugin.opencode_folds.preview")
 
 ---@param arg string
 ---@return string
@@ -13,9 +14,22 @@ local function quote_bash_arg(arg)
 end
 
 ---@param part table
----@return string
-local function eph_command(part)
-    local argv = part.input and part.input.argv
+---@return string icon, string label, string command
+local function eph_summary(part)
+    local input = part.input or {}
+    local label = "eph"
+    local action = input.action
+    local management = action == "list" or action == "reset" or action == "destroy"
+    if management then
+        label = label .. ":" .. action
+    end
+    if type(input.id) == "string" and input.id ~= "" then
+        label = label .. "[" .. input.id .. "]"
+    end
+    if management then
+        return icons.get("tool"), label, ""
+    end
+    local argv = input.argv
     if
         vim.islist(argv)
         and #argv > 0
@@ -23,9 +37,9 @@ local function eph_command(part)
             return type(arg) == "string"
         end)
     then
-        return table.concat(vim.tbl_map(quote_bash_arg, argv), " ")
+        return icons.get("run"), label, table.concat(vim.tbl_map(quote_bash_arg, argv), " ")
     end
-    return ""
+    return icons.get("run"), label, ""
 end
 
 local M = {}
@@ -66,8 +80,16 @@ function M.register()
 
     register("eph", {
         format = function(output, part)
-            formatter.format_action(output, icons.get("run"), "eph", "", formatter.get_duration_text(part))
-            local command = eph_command(part)
+            local icon, label, command = eph_summary(part)
+            -- Keep [session] out of Markdown's shortcut-link parser.
+            local prefix = vim.trim(icon) .. " "
+            local duration = formatter.get_duration_text(part)
+            local line = output:add_line(prefix .. (duration and " " .. duration or ""))
+            output:add_extmark(line - 1, {
+                start_col = #prefix,
+                virt_text = preview.eph_chunks(label),
+                virt_text_pos = "inline",
+            })
             if command ~= "" then
                 output:add_empty_line()
                 formatter.format_code(output, vim.split(command, "\n"), "bash")
@@ -79,9 +101,7 @@ function M.register()
                 formatter.format_code(output, vim.split(result, "\n"), "")
             end
         end,
-        summary = function(part)
-            return icons.get("run"), "eph", eph_command(part)
-        end,
+        summary = eph_summary,
     })
 end
 
