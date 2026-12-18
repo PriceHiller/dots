@@ -26,15 +26,19 @@
   wayland,
 }:
 
+let
+  # Refresh with ./update-neovide.py [ref].
+  sources = lib.importJSON ./sources.json;
+in
 rustPlatform.buildRustPackage.override { stdenv = clangStdenv; } rec {
   pname = "neovide";
-  version = "0.17.x";
+  version = sources.version;
 
   src = fetchFromGitHub {
     owner = "neovide";
     repo = "neovide";
-    rev = "4b197d0f9fedfb57506e48a5d98910ffd9e724c7";
-    hash = "sha256-EWBw3t6aG5rf5Cf9i1nNOHtcUL68mgIZpWEX0QvR7I8=";
+    rev = sources.neovide.rev;
+    hash = sources.neovide.hash;
   };
 
   cargoLock = {
@@ -46,16 +50,15 @@ rustPlatform.buildRustPackage.override { stdenv = clangStdenv; } rec {
       repo = fetchFromGitHub {
         owner = "rust-skia";
         repo = "skia";
-        # see rust-skia:skia-bindings/Cargo.toml#package.metadata skia
-        rev = "0746a1afaf750159e1a6aef29992980f4e293585";
-        hash = "sha256-ahqSduR4sCkcEmoo++PpxfcH0SZH4o6k/n8ZZmB1aA0=";
+        rev = sources.skia.rev;
+        hash = sources.skia.hash;
       };
       # The externals for skia are taken from skia/DEPS
       externals = linkFarm "skia-externals" (
         lib.mapAttrsToList (name: value: {
           inherit name;
           path = fetchgit value;
-        }) (lib.importJSON ./skia-externals.json)
+        }) sources.externals
       );
     in
     runCommand "source" { } ''

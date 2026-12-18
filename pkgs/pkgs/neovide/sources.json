@@ -1,0 +1,78 @@
+{
+  "version": "0.17.x",
+  "neovide": {
+    "rev": "e91965a4a9de92a3e95eb776b191ef9cccb071b4",
+    "hash": "sha256-M4DT81MLkYKCGm4anf2HlkuXcXX7BNHrDRdTeYPnstc="
+  },
+  "skia": {
+    "rev": "3b6062db18ae32ce20a6fe09274a114968fa0ca4",
+    "hash": "sha256-kVjgrO1FbJScLVgNIvKsSWVq5PAPjTaIf039lofE/7U="
+  },
+  "externals": {
+    "brotli": {
+      "url": "https://skia.googlesource.com/external/github.com/google/brotli.git",
+      "rev": "cfa184a997ac19454d5a3ae97f6d600aac2445a6",
+      "hash": "sha256-ALailAPdnWTEenaA/L8An5gCoyGuWJ7H45BQb6IxtxA="
+    },
+    "d3d12allocator": {
+      "url": "https://skia.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator.git",
+      "rev": "169895d529dfce00390a20e69c2f516066fe7a3b",
+      "hash": "sha256-5DbR/3Lb0eMBpHNf7MtZOb1C0QrNlx/ZvPVbCxxF9eQ="
+    },
+    "expat": {
+      "url": "https://chromium.googlesource.com/external/github.com/libexpat/libexpat.git",
+      "rev": "a70841d9ffa64ddde29ab824ed6305035ebe4c47",
+      "hash": "sha256-9nz+28dI734IOL7u63tlH3i/K2nuoVhlSeZSNSM8ACc="
+    },
+    "freetype": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git",
+      "rev": "a5877f48fff8dd6cf8d53c505ce055499376aee2",
+      "hash": "sha256-OJu/XNsXTZF4sFgGh2E7JvOl3sA1oMwW378rFyRkF3k="
+    },
+    "harfbuzz": {
+      "url": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz.git",
+      "rev": "12ee77ee00514c442bcd28f9aa9d56b708c37382",
+      "hash": "sha256-TPWKUApcxKnbFZmx0XjZeXEqVYWKWruF/MPYydKjKDQ="
+    },
+    "icu": {
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git",
+      "rev": "c670d124c9b6aa92c0b492cf543808300e0e6103",
+      "hash": "sha256-NyI7WHTxiynOyYkkQAnaXsBsJDNlCtKiJNLpSGKwPxU="
+    },
+    "libjpeg-turbo": {
+      "url": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo.git",
+      "rev": "640f254ad0fa03f6b1f29f89b7dd9366f2f6e533",
+      "hash": "sha256-wor4RTF3/5BFL9EWcGEofY+M4HN2+/KJUaOY+u86K5Q="
+    },
+    "libpng": {
+      "url": "https://skia.googlesource.com/third_party/libpng.git",
+      "rev": "3061454d980de7d53608f594194cfac722721d2a",
+      "hash": "sha256-JSdzPsfRBjnk8DB/fkOCkaiUJ9/neQ2myIK5xnQuSsM="
+    },
+    "libwebp": {
+      "url": "https://chromium.googlesource.com/webm/libwebp.git",
+      "rev": "68dd1c3040d500f56fe7ffb754b1813fb64b5887",
+      "hash": "sha256-21V4uixwInU2PPseoo2KW0lBtSRYmzGLo9Smdjz9CJc="
+    },
+    "vulkanmemoryallocator": {
+      "url": "https://chromium.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator",
+      "rev": "eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7",
+      "hash": "sha256-LBZJcom7G7maF9wpUVeVEJQAJwGy6365INk3VD0/0PM="
+    },
+    "spirv-cross": {
+      "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Cross",
+      "rev": "b8fcf307f1f347089e3c46eb4451d27f32ebc8d3",
+      "hash": "sha256-H43M9DXfEuyKuvo6rjb5k0KEbYOSFodbPJh8ZKY4PQg="
+    },
+    "wuffs": {
+      "url": "https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git",
+      "rev": "3bbda65fd6e7266f6cd80bc48f0c7ebce4e8f24b",
+      "hash": "sha256-fsvJf1VgSAyoGSJO+lohFM++q8hHz8l5WG3EoHDphu8="
+    },
+    "zlib": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib",
+      "rev": "9f9f52c60a14e8e772fb561029ae0a121fef7609",
+      "hash": "sha256-G74duz9ljPJ+rJv9rUZeFzgK83mPy0/4j+TTd/1Ouo0="
+    }
+  }
+}
