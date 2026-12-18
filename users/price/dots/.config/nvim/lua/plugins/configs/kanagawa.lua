@@ -15,6 +15,10 @@ return {
                 theme = "wave",
                 overrides = function()
                     return {
+                        Added = { link = "diffAdded" },
+                        Changed = { link = "diffChanged" },
+                        Removed = { link = "diffRemoved" },
+
                         ["@opencode.fold.text"] = { link = "Folded" },
                         ["@opencode.fold.group"] = { link = "Title" },
                         ["@opencode.fold.group.tools"] = { link = "@opencode.fold.group" },
@@ -23,6 +27,8 @@ return {
                         ["@opencode.fold.path"] = { link = "Directory" },
                         ["@opencode.fold.range"] = { link = "Special" },
                         ["@opencode.fold.matches"] = { link = "Number" },
+                        ["@opencode.fold.patch.added"] = { link = "Added" },
+                        ["@opencode.fold.patch.deleted"] = { link = "Removed" },
                     }
                 end,
                 colors = {

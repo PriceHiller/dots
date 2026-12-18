@@ -50,6 +50,42 @@ local function patch_label(part)
 end
 
 ---@param part table
+---@return { added: string, removed: string }?
+local function patch_stats(part)
+    if part.state ~= "completed" then
+        return
+    end
+    local added, removed = 0, 0
+    local function count(diff, in_hunk)
+        for line in diff:gmatch("[^\n]+") do
+            if line:sub(1, 2) == "@@" then
+                in_hunk = true
+            elseif in_hunk and line:sub(1, 1) == "+" then
+                added = added + 1
+            elseif in_hunk and line:sub(1, 1) == "-" then
+                removed = removed + 1
+            end
+        end
+    end
+
+    if part.changes and #part.changes > 0 then
+        for _, change in ipairs(part.changes) do
+            -- Skip unified diff headers, including --- and +++ file names.
+            count(change.diff, false)
+        end
+    else
+        local patch = part.input and part.input.patchText
+        -- A raw Delete File directive doesn't include the deleted lines.
+        if type(patch) == "string" and not patch:find("*** Delete File:", 1, true) then
+            count(patch, true)
+        end
+    end
+    if added + removed > 0 then
+        return { added = " +" .. added, removed = " -" .. removed }
+    end
+end
+
+---@param part table
 ---@return string label
 ---@return string? path
 local function call_label(part)
@@ -175,6 +211,7 @@ end
 ---@field path? string
 ---@field pattern? string
 ---@field read_range? string
+---@field patch_stats? { added: string, removed: string }
 
 ---@class OpencodeToolFoldLayout
 ---@field win integer
@@ -299,6 +336,8 @@ local function collect_groups(buf, open_tools)
                         path = part.name == "grep" and grep_scope(part.part) or path,
                         pattern = type(pattern) == "string" and pattern:gsub("[\r\n\t]+", " ") or nil,
                         read_range = part.name == "read" and read_range(part.part) or nil,
+                        patch_stats = (part.name == "patch" or part.name == "apply_patch") and patch_stats(part.part)
+                            or nil,
                     }
                 end
             end

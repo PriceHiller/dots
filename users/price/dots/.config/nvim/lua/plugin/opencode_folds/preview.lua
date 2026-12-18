@@ -7,6 +7,8 @@ local tool = "@opencode.fold.tool"
 local path = "@opencode.fold.path"
 local read_range = "@opencode.fold.range"
 local matches = "@opencode.fold.matches"
+local patch_added = "@opencode.fold.patch.added"
+local patch_deleted = "@opencode.fold.patch.deleted"
 
 local function default_highlights()
     for name, link in pairs({
@@ -18,6 +20,8 @@ local function default_highlights()
         [path] = "Directory",
         [read_range] = "Special",
         [matches] = "Number",
+        [patch_added] = "Added",
+        [patch_deleted] = "Removed",
     }) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
     end
@@ -32,15 +36,16 @@ function M.width(win)
     return vim.api.nvim_win_get_width(win) - (info and info.textoff or 0)
 end
 
--- Keep truncation and the reserved range separate from the visible label.
+-- Reserve space for the suffix before truncating the label.
 ---@param group OpencodeToolFold
 ---@param width integer
 ---@return string label, string ellipsis, string suffix
 local function fit(group, width)
     local label = group.label
-    local suffix = group.read_range or ""
+    local stats = group.patch_stats
+    local suffix = stats and (stats.added .. stats.removed) or group.read_range or ""
     local suffix_width = vim.fn.strdisplaywidth(suffix)
-    if width > suffix_width + #"Read " then
+    if width > suffix_width + (stats and #"Patch " or #"Read ") then
         width = width - suffix_width
     else
         suffix = ""
@@ -181,7 +186,12 @@ function M.chunks(group, width)
         append(chunks, label, group.group_type and (batch .. "." .. group.group_type) or batch)
     end
     append(chunks, ellipsis)
-    append(chunks, suffix, read_range)
+    if group.patch_stats and suffix ~= "" then
+        append(chunks, group.patch_stats.added, patch_added)
+        append(chunks, group.patch_stats.removed, patch_deleted)
+    else
+        append(chunks, suffix, read_range)
+    end
     return chunks
 end
 
