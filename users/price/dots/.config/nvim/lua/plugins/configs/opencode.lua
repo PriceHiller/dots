@@ -4,6 +4,13 @@ return {
         keys = {
             { "<leader>z", desc = "> Opencode" },
             {
+                "<leader>zb",
+                function()
+                    require("plugin.opencode_shells").open()
+                end,
+                desc = "Opencode: Watch background shell",
+            },
+            {
                 "<leader>zs",
                 function()
                     require("opencode.api").select_session(nil, "global")
