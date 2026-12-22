@@ -94,6 +94,9 @@ local function call_label(part)
         return patch_label(part)
     end
     if name == "shell" then
+        if part.shell_review_auto_approved then
+            name = preview.approved_shell
+        end
         local command = part.command
         return type(command) == "string" and command ~= "" and (name .. " " .. command:gsub("[\r\n\t]+", " ")) or name
     end
@@ -207,6 +210,7 @@ end
 ---@field label string
 ---@field default_open boolean
 ---@field tool? string
+---@field approvals? integer
 ---@field group_type? "explore"|"tools"
 ---@field path? string
 ---@field pattern? string
@@ -300,7 +304,11 @@ local function collect_groups(buf, open_tools)
             if j > i then
                 ---@type table<string, integer>
                 local totals = {}
+                local approvals = 0
                 for k = i, j do
+                    if parts[k].part.shell_review_auto_approved then
+                        approvals = approvals + 1
+                    end
                     local kind = exploration_kind[parts[k].name]
                     if kind then
                         totals[kind] = (totals[kind] or 0) + 1
@@ -313,6 +321,7 @@ local function collect_groups(buf, open_tools)
                     to = parts[j].to,
                     label = label,
                     group_type = group_type,
+                    approvals = approvals > 0 and approvals or nil,
                     default_open = batch_open,
                 }
             end
@@ -333,6 +342,7 @@ local function collect_groups(buf, open_tools)
                         label = label,
                         default_open = part.default_open,
                         tool = part.name,
+                        approvals = part.part.shell_review_auto_approved and 1 or nil,
                         path = part.name == "grep" and grep_scope(part.part) or path,
                         pattern = type(pattern) == "string" and pattern:gsub("[\r\n\t]+", " ") or nil,
                         read_range = part.name == "read" and read_range(part.part) or nil,

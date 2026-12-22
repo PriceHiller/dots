@@ -46,6 +46,29 @@ local M = {}
 
 function M.register()
     local register = require("opencode").register_tool_formatter
+    local shell = registry.fallback("shell")
+    register("shell", {
+        format = function(output, part, context, tools, message)
+            local header = output:get_line_count()
+            shell.format(output, part, context, tools, message)
+            if part.shell_review_auto_approved then
+                -- Keep the bracketed label out of Markdown's link parser.
+                local line = output.lines[header + 1]
+                local prefix, detail = line:match("^(%*%*.- )run%*%*(.*)$")
+                if not prefix then
+                    return
+                end
+                prefix = prefix .. "shell**"
+                output.lines[header + 1] = prefix .. detail
+                output:add_extmark(header, {
+                    start_col = #prefix,
+                    virt_text = preview.approval_chunks(preview.approval_text),
+                    virt_text_pos = "inline",
+                })
+            end
+        end,
+    }, { replace = true })
+
     -- Keep the built-in headers and summaries, but give each call an expandable body.
     for tool, result in pairs({
         read = require("plugin.opencode_folds.read_result"),

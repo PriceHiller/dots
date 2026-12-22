@@ -4,6 +4,10 @@ local M = {}
 local base = "@opencode.fold.text"
 local batch = "@opencode.fold.group"
 local tool = "@opencode.fold.tool"
+M.approval_hl = "@opencode.shell.approval"
+local approval_delimiter = "@opencode.shell.approval.delimiter"
+M.approval_text = "[auto approved]"
+M.approved_shell = "shell" .. M.approval_text
 local eph_name = "@opencode.fold.eph.name"
 local eph_action = "@opencode.fold.eph.action"
 local eph_id = "@opencode.fold.eph.id"
@@ -21,6 +25,8 @@ local function default_highlights()
         [batch .. ".tools"] = batch,
         [batch .. ".explore"] = batch,
         [tool] = "Identifier",
+        [M.approval_hl] = "DiagnosticOk",
+        [approval_delimiter] = "Delimiter",
         [eph_name] = tool,
         [eph_action] = "Keyword",
         [eph_id] = "String",
@@ -52,6 +58,12 @@ local function fit(group, width)
     local label = group.label
     local stats = group.patch_stats
     local suffix = stats and (stats.added .. stats.removed) or group.read_range or ""
+    if group.approvals and not group.tool then
+        suffix = ("  ✓ %d auto-approved"):format(group.approvals)
+        if width <= vim.fn.strdisplaywidth(suffix) + 6 then
+            suffix = (" ✓%d"):format(group.approvals)
+        end
+    end
     local suffix_width = vim.fn.strdisplaywidth(suffix)
     if width > suffix_width + (stats and #"Patch " or #"Read ") then
         width = width - suffix_width
@@ -92,6 +104,23 @@ local function append(chunks, text, hl)
     if text ~= "" then
         chunks[#chunks + 1] = { text, hl and { base, hl } or base }
     end
+end
+
+---@param visible string
+---@return [string, string][]
+function M.approval_chunks(visible)
+    ---@type [string, string][]
+    local chunks = {}
+    if visible ~= "" then
+        chunks[1] = { "[", approval_delimiter }
+    end
+    if #visible > 1 then
+        chunks[2] = { visible:sub(2, #M.approval_text - 1), M.approval_hl }
+    end
+    if visible == M.approval_text then
+        chunks[3] = { "]", approval_delimiter }
+    end
+    return chunks
 end
 
 ---Split the visible prefix, including labels clipped inside an action or ID.
@@ -208,6 +237,12 @@ function M.chunks(group, width)
             for _, chunk in ipairs(M.eph_chunks(label:sub(1, #name))) do
                 append(chunks, chunk[1], chunk[2])
             end
+        elseif group.tool == "shell" and group.approvals then
+            name = M.approved_shell
+            append(chunks, label:sub(1, #"shell"), tool)
+            for _, chunk in ipairs(M.approval_chunks(label:sub(#"shell" + 1, #name))) do
+                append(chunks, chunk[1], chunk[2])
+            end
         else
             append(chunks, label:sub(1, #name), tool)
         end
@@ -238,7 +273,7 @@ function M.chunks(group, width)
         append(chunks, group.patch_stats.added, patch_added)
         append(chunks, group.patch_stats.removed, patch_deleted)
     else
-        append(chunks, suffix, read_range)
+        append(chunks, suffix, group.approvals and M.approval_hl or read_range)
     end
     return chunks
 end

@@ -2,6 +2,35 @@ local normalize = require("opencode.protocols.v2.normalize")
 local permissions = require("opencode.ui.permission_window")
 local Dialog = require("opencode.ui.dialog")
 
+---@param part table
+---@param metadata? table
+local function preserve_approval(part, metadata)
+    if part.name == "shell" and metadata and metadata.shellReviewAutoApproved == true then
+        part.shell_review_auto_approved = true
+    end
+end
+
+-- Streaming updates use the exported mapper. Snapshots call its private
+-- implementation, so restore the same field on the mapped assistant parts.
+local apply_tool_metadata = normalize.apply_tool_metadata
+function normalize.apply_tool_metadata(part, name, metadata)
+    apply_tool_metadata(part, name, metadata)
+    preserve_approval(part, metadata)
+end
+
+local mapped_message = normalize.mapped_message
+function normalize.mapped_message(session_id, info)
+    local message = mapped_message(session_id, info)
+    if info.type == "assistant" then
+        for index, raw in ipairs(info.content) do
+            if raw.type == "tool" and raw.name == "shell" then
+                preserve_approval(message.content[index], raw.state.metadata)
+            end
+        end
+    end
+    return message
+end
+
 -- The V2 mapper drops `save`. The requested resources can be much narrower.
 local mapped_permission = normalize.mapped_permission
 ---@param request table
