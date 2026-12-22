@@ -11,6 +11,13 @@ return {
                 desc = "Opencode: Watch background shell",
             },
             {
+                "<leader>ztd",
+                function()
+                    require("plugin.opencode_todos").open()
+                end,
+                desc = "Opencode: Show session TODOs",
+            },
+            {
                 "<leader>zs",
                 function()
                     require("opencode.api").select_session(nil, "global")

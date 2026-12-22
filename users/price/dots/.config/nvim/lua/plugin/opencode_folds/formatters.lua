@@ -46,6 +46,7 @@ local M = {}
 
 function M.register()
     local register = require("opencode").register_tool_formatter
+    register("todowrite", require("plugin.opencode_todos").formatter, { replace = true })
     local shell = registry.fallback("shell")
     register("shell", {
         format = function(output, part, context, tools, message)

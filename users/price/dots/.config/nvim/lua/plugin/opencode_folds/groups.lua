@@ -56,10 +56,12 @@ function M.collect(buf, open_tools)
             local j = i
             local batch_open = first.default_open
             -- Don't remove a completed batch while the next call is streaming.
-            while parts[j + 1] do
+            -- Keep progress visible even when adjacent tools are batched.
+            while first.name ~= "todowrite" and parts[j + 1] do
                 local next_part = parts[j + 1]
                 if
-                    not next_part.complete
+                    next_part.name == "todowrite"
+                    or not next_part.complete
                     or next_part.from ~= parts[j].to + 1
                     or next_part.message ~= first.message
                     or not formatter.should_fold_tool(next_part.name)
