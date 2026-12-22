@@ -100,14 +100,15 @@ local function call_label(part)
         local command = part.command
         return type(command) == "string" and command ~= "" and (name .. " " .. command:gsub("[\r\n\t]+", " ")) or name
     end
-    if not exploration_kind[name] and name ~= "skill" and name ~= "eph" and name ~= "websearch" then
+    local custom = tool_registry.is_override(name) and tool_registry.resolve(name).summary
+    if not exploration_kind[name] and name ~= "skill" and not custom and name ~= "websearch" then
         return name
     end
 
     local _, label, detail = tool_registry.summary(name)(part)
     if name == "websearch" then
         label = name
-    elseif name ~= "eph" then
+    elseif not custom then
         label = name == "webfetch" and "WebFetch" or label:gsub("^%l", string.upper)
     end
     if detail and detail ~= "" then
@@ -116,7 +117,9 @@ local function call_label(part)
     end
     local matches = name == "grep" and part.search and part.search.count
     if type(matches) == "number" then
-        label = label .. " (" .. count_label(matches, "match", "matches") .. ")"
+        local count = part.search.truncated and ("%d+ matches"):format(matches)
+            or count_label(matches, "match", "matches")
+        label = label .. " (" .. count .. ")"
     end
     return label, name == "read" and detail or nil
 end
@@ -383,6 +386,37 @@ local function folds_match(groups)
         end
     end
     return true
+end
+
+function M.toggle()
+    local windows = state.windows
+    local layout = windows and layouts[windows.output_buf]
+    if not layout or layout.win ~= windows.output_win or not output_window.mounted(windows) then
+        return
+    end
+    vim.api.nvim_win_call(layout.win, function()
+        if not folds_match(layout.groups) then
+            return
+        end
+        local expand = vim.iter(layout.groups):any(function(group)
+            return vim.fn.foldclosed(group.from) ~= -1
+        end)
+        local view = vim.fn.winsaveview()
+        local last = 0
+        for _, group in ipairs(layout.groups) do
+            if group.from > last then
+                local opts = { range = { group.from, group.to }, bang = true }
+                if expand then
+                    vim.cmd.foldopen(opts)
+                else
+                    vim.cmd.foldclose(opts)
+                end
+                last = group.to
+            end
+            layout.open[group.id] = expand
+        end
+        vim.fn.winrestview(view)
+    end)
 end
 
 ---@param layout OpencodeToolFoldLayout

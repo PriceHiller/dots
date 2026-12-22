@@ -64,17 +64,29 @@ local function watch(server, directory, job)
             if not visible() then
                 return
             end
-            repeat
+            local running = info.data.status == "running"
+            while true do
                 local result = http.json_request(server, "Shell output", "GET", path .. "/output", query):await()
                 if not visible() then
                     return
                 end
                 local page = result.data
+                -- `truncated` describes captured output, not pagination.
+                -- A running process can temporarily withhold a partial UTF-8 sequence.
+                if page.cursor <= query.cursor and page.cursor < page.size then
+                    if running then
+                        break
+                    end
+                    error("Shell output stopped before the final byte")
+                end
                 vim.api.nvim_chan_send(term, page.output)
                 query.cursor = page.cursor
-            until not page.truncated
+                if page.cursor >= page.size then
+                    break
+                end
+            end
 
-            if info.data.status ~= "running" then
+            if not running then
                 can_cancel = false
                 local exit = info.data.exit and " " .. info.data.exit or ""
                 vim.api.nvim_chan_send(term, "\n[" .. info.data.status .. exit .. "]\n")
