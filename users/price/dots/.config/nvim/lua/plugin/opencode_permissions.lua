@@ -2,7 +2,7 @@ local normalize = require("opencode.protocols.v2.normalize")
 local permissions = require("opencode.ui.permission_window")
 local Dialog = require("opencode.ui.dialog")
 
----@param part table
+---@param part OpencodeFoldTool
 ---@param metadata? table
 local function preserve_approval(part, metadata)
     if part.name == "shell" and metadata and metadata.shellReviewAutoApproved == true then
@@ -22,9 +22,15 @@ local mapped_message = normalize.mapped_message
 function normalize.mapped_message(session_id, info)
     local message = mapped_message(session_id, info)
     if info.type == "assistant" then
-        for index, raw in ipairs(info.content) do
-            if raw.type == "tool" and raw.name == "shell" then
-                preserve_approval(message.content[index], raw.state.metadata)
+        local approved = {}
+        for _, raw in ipairs(info.content) do
+            if raw.type == "tool" and raw.name == "shell" and raw.state.metadata then
+                approved[raw.id] = raw.state.metadata
+            end
+        end
+        for _, part in ipairs(message.content) do
+            if part.name == "shell" then
+                preserve_approval(part, approved[part.call_id])
             end
         end
     end

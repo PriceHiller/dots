@@ -12,6 +12,9 @@ folds.setup({})
 local normalize = require("opencode.protocols.v2.normalize")
 local preview = require("plugin.opencode_folds.preview")
 local formatter = require("opencode.ui.formatter")
+local installed = formatter.format_tool
+folds.setup({})
+assert(installed == formatter.format_tool, "setup stacked formatter wrappers")
 
 ---@param value any
 ---@param expected any
