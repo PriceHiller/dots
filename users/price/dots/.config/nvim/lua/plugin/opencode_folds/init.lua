@@ -38,7 +38,8 @@ function M.setup(open_by_default)
         installed = true
     end
     return function(buf, win)
-        vim.api.nvim_win_call(win, function()
+        -- Upstream silently catches callback errors. Report them once here.
+        local ok, err = pcall(vim.api.nvim_win_call, win, function()
             -- Providing this callback replaces opencode.nvim's Markdown hook.
             if vim.fn.exists(":RenderMarkdown") > 0 then
                 vim.cmd("RenderMarkdown buf_enable")
@@ -47,6 +48,9 @@ function M.setup(open_by_default)
             end
             M.apply(buf, win, open_by_default)
         end)
+        if not ok then
+            vim.notify_once("OpenCode rendering failed: " .. tostring(err), vim.log.levels.ERROR)
+        end
     end
 end
 

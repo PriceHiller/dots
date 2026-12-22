@@ -176,6 +176,28 @@ end
 ---@type table<OpencodeToolFold, OpencodeFoldCapture[]>
 local captures = setmetatable({}, { __mode = "k" })
 
+---@param query vim.treesitter.Query
+---@param lang string
+---@param source string
+---@return OpencodeFoldCapture[]
+local function parse_captures(query, lang, source)
+    local ranges = {}
+    local tree = vim.treesitter.get_string_parser(source, lang):parse()[1]
+    if not tree or (lang == "regex" and tree:root():has_error()) then
+        return ranges
+    end
+    for id, node, metadata in query:iter_captures(tree:root(), source) do
+        local range = vim.treesitter.get_range(node, source, metadata[id])
+        ranges[#ranges + 1] = {
+            first = range[3] + 1,
+            last = range[6],
+            hl = "@" .. query.captures[id] .. "." .. lang,
+            priority = tonumber((metadata[id] or {}).priority or metadata.priority) or 100,
+        }
+    end
+    return ranges
+end
+
 ---@param chunks OpencodeFoldChunks
 ---@param group OpencodeToolFold
 ---@param lang "bash"|"regex"
@@ -183,27 +205,14 @@ local captures = setmetatable({}, { __mode = "k" })
 ---@param visible string
 local function append_syntax(chunks, group, lang, source, visible)
     local query = queries[lang]
-    if not query or visible == "" then
+    -- Bound synchronous work in Neovim's decoration callback.
+    if not query or visible == "" or #source > 8192 then
         append(chunks, visible)
         return
     end
     if not captures[group] then
-        local ranges = {}
-        -- Parse before truncation. An unfamiliar regex dialect stays plain
-        -- rather than showing captures recovered from a syntax error.
-        local tree = vim.treesitter.get_string_parser(source, lang):parse()[1]
-        if tree and (lang ~= "regex" or not tree:root():has_error()) then
-            for id, node, metadata in query:iter_captures(tree:root(), source) do
-                local range = vim.treesitter.get_range(node, source, metadata[id])
-                ranges[#ranges + 1] = {
-                    first = range[3] + 1,
-                    last = range[6],
-                    hl = "@" .. query.captures[id] .. "." .. lang,
-                    priority = tonumber((metadata[id] or {}).priority or metadata.priority) or 100,
-                }
-            end
-        end
-        captures[group] = ranges
+        local ok, ranges = pcall(parse_captures, query, lang, source)
+        captures[group] = ok and ranges or {}
     end
     local highlights = {}
     for _, capture in ipairs(captures[group]) do

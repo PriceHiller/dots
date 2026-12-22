@@ -13,7 +13,7 @@ local normalize = require("opencode.protocols.v2.normalize")
 local preview = require("plugin.opencode_folds.preview")
 local formatter = require("opencode.ui.formatter")
 local installed = formatter.format_tool
-folds.setup({})
+local render = folds.setup({})
 assert(installed == formatter.format_tool, "setup stacked formatter wrappers")
 
 ---@param value any
@@ -152,6 +152,42 @@ for width = 1, 60 do
     end, preview.chunks(group, width))
     eq(table.concat(chunks), text)
 end
+
+-- Replacing the diff on an existing part must invalidate cached counts.
+local labels = require("plugin.opencode_folds.labels")
+local change = { path = "x", diff = "--- x\n+++ x\n@@\n-a\n+b" }
+local patch = { name = "patch", state = "completed", changes = { change } }
+eq(labels.patch_stats(patch), { added = " +1", removed = " -1" })
+change.diff = "@@\n+a\n+b"
+eq(labels.patch_stats(patch), { added = " +2", removed = " -0" })
+
+local parser = vim.treesitter.get_string_parser
+local attempts = 0
+vim.treesitter.get_string_parser = function()
+    attempts = attempts + 1
+    error("missing parser")
+end
+preview.chunks({ tool = "shell", label = "shell " .. string.rep("x", 8193) }, 40)
+eq(attempts, 0)
+local fallback = { tool = "shell", label = "shell uname" }
+for _ = 1, 2 do
+    local chunks = preview.chunks(fallback, 40)
+    eq(chunks[#chunks][1], "uname")
+end
+assert(attempts <= 1)
+vim.treesitter.get_string_parser = parser
+
+local notify, apply = vim.notify_once, folds.apply
+local reported
+vim.notify_once = function(text)
+    reported = text
+end
+folds.apply = function()
+    error("synthetic render failure")
+end
+render(buf, win)
+vim.notify_once, folds.apply = notify, apply
+assert(reported:find("synthetic render failure", 1, true))
 
 -- The output endpoint may withhold bytes while running. Once it exits,
 -- there can still be multiple pages even with truncated=false.
