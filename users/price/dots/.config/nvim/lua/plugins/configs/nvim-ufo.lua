@@ -84,6 +84,16 @@ return {
         opts = function()
             vim.opt.foldlevel = 99
 
+            -- UFO can attach before Neovim marks the buffer as a terminal. When Heirline
+            -- hides the winbar, the resize can leave UFO's line count one too high,
+            -- causing the indent provider to read past the end of the buffer.
+            vim.api.nvim_create_autocmd("TermOpen", {
+                desc = "Detach UFO from terminal buffers",
+                callback = function(args)
+                    require("ufo").detach(args.buf)
+                end,
+            })
+
             -- Show numbers for fold text
             local handler = function(virtText, lnum, endLnum, width, truncate)
                 local newVirtText = {}
