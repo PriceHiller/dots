@@ -38,6 +38,7 @@ return {
         config = function()
             local opencode = require("opencode")
             require("plugin.opencode_permissions")
+            require("plugin.opencode_session_diff")
             local on_data_rendered = require("plugin.opencode_folds").setup({}) -- Tool names to expand by default
 
             opencode.setup({
