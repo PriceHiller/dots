@@ -87,10 +87,20 @@ in
     };
   };
 
-  services.eph.nixRelay = {
-    enable = true;
-    clientUser = "price";
-  };
+  services.eph =
+    let
+      client = {
+        enable = true;
+        clientUser = "price";
+      };
+    in
+    {
+      nixRelay = client;
+      systemdProxy = client;
+      telemetry = client // {
+        nvidia.enable = true;
+      };
+    };
 
   services.nix-post-build-hook-queue = {
     enable = true;
