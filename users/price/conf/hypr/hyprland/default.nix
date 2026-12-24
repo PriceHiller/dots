@@ -19,11 +19,26 @@ in
     configType = "lua";
     extraConfig = ''require("./lua")'';
     plugins = [
-      # HyprCapture 0.7.0 expects a single radius; Hyprland now returns per-corner radii.
+      # Adapt HyprCapture 0.7.0 to Hyprland's namespaced managers and per-corner radii.
       (hyprcapture.overrideAttrs (old: {
         postPatch = (old.postPatch or "") + ''
+          sed -i \
+            -e 's|managers/SessionLockManager.hpp|sessionLock/SessionLockManager.hpp|' \
+            -e 's|managers/SeatManager.hpp|seat/SeatManager.hpp|' \
+            -e 's|hyprland/src/managers/|hyprland/src/|' \
+            -e 's/g_pSessionLockManager/SessionLock::mgr()/g' \
+            -e 's/g_pSeatManager/Seat::mgr()/g' \
+            -e 's/g_pInputManager/Input::mgr()/g' \
+            -e 's/g_pEventLoopManager/EventLoop::mgr()/g' \
+            -e 's/CEventLoopTimer/EventLoop::CEventLoopTimer/g' \
+            -e 's/g_pCompositor/Core::compositor()/g' \
+            -e 's/g_pHyprRenderer/Render::renderer()/g' \
+            -e '/^using Render::GL::g_pHyprOpenGL;$/d' \
+            -e 's/g_pHyprOpenGL/Render::GL::gl()/g' \
+            src/plugin/*.{cpp,hpp,inc}
           substituteInPlace src/plugin/artifact_capture.cpp \
             --replace-fail 'window->presentation().rounding()' 'window->presentation().rounding().max()'
+          sed -i '/WindowMetadata\.hpp>/i #include <hyprland/src/desktop/view/window/Window.hpp>' src/plugin/artifact_capture.cpp
         '';
       }))
     ];
