@@ -58,6 +58,8 @@ pkgs.mkBwrapper {
       read = [
         # Needed for GPU acceleration
         "/sys"
+        # Home Manager's font directories and emoji preferences live outside the sandbox.
+        (realPath "\${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig")
         # For themeing support
         (realPath "/etc/profiles/per-user/$USER/share/themes")
         (realPath "/etc/profiles/per-user/$USER/share/icons")
