@@ -15,6 +15,7 @@ require("monitors")
 require("bindings")
 
 -- Per-application configs (workspace rules, window rules, submaps, etc.)
+require("applications.chatgpt")
 require("applications.gromit_mpx")
 require("applications.xwaylandvideobridge")
 require("plugins.hyprcapture")
