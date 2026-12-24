@@ -30,10 +30,6 @@ in
     ./conf
     inputs.Eph.homeManagerModules.default
   ];
-  programs.eph = {
-    enable = pkgs.stdenv.hostPlatform.isLinux;
-    opencode.enable = true;
-  };
   programs.home-manager.enable = true;
   home = {
     stateVersion = "${osConfig.system.stateVersion}";
