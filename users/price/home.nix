@@ -1,7 +1,6 @@
 {
   pkgs,
   config,
-  inputs,
   lib,
   osConfig,
   ...
@@ -28,7 +27,6 @@ in
   };
   imports = [
     ./conf
-    inputs.Eph.homeManagerModules.default
   ];
   programs.home-manager.enable = true;
   home = {

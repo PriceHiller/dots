@@ -16,14 +16,24 @@ let
   };
 in
 {
+  imports = [
+    inputs.Eph.homeManagerModules.default
+    inputs.hex.homeManagerModules.hex
+  ];
   home.packages = with pkgs; [
     chatgpt
     opencodeWithLibstdcxx
     opencodeDesktop
   ];
 
-  programs.eph = {
-    enable = pkgs.stdenv.hostPlatform.isLinux;
-    opencode.enable = true;
+  programs = {
+    hex = {
+      enable = true;
+      autostart = true;
+    };
+    eph = {
+      enable = pkgs.stdenv.hostPlatform.isLinux;
+      opencode.enable = true;
+    };
   };
 }
