@@ -18,6 +18,13 @@ return {
                 desc = "Opencode: Show session TODOs",
             },
             {
+                "<leader>ztp",
+                function()
+                    require("plugin.opencode_todo_panel").toggle()
+                end,
+                desc = "Opencode: Expand or collapse pinned TODOs",
+            },
+            {
                 "<leader>zs",
                 function()
                     require("opencode.api").select_session(nil, "global")
@@ -87,6 +94,7 @@ return {
                     },
                 },
             })
+            require("plugin.opencode_todo_panel").setup()
         end,
         dependencies = {
             "nvim-lua/plenary.nvim",

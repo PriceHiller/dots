@@ -33,7 +33,7 @@ end
 state.store.set_raw("opencode_server", server)
 state.store.set_raw("active_session", session)
 local release = observation:watch({ "messages", "session" }, function() end)
-v2.ingest_snapshot(observation, {
+local snapshot = {
     {
         type = "assistant",
         id = "message",
@@ -50,7 +50,8 @@ v2.ingest_snapshot(observation, {
             },
         },
     },
-})
+}
+v2.ingest_snapshot(observation, vim.deepcopy(snapshot))
 local observed = observation:read()
 local message = assert(observed.entries_by_id.message)
 local part = message.content[1]
@@ -148,12 +149,209 @@ events.route(server, {
 shown("Load older history")
 events.route(server, { type = "session.revert.cleared", created = 302, data = { sessionID = "session" } })
 shown("[ ] Publish")
+vim.cmd("normal q")
+
+-- Replace the fold fixture with the plugin's real sidebar and prompt.
+rawset(state, "windows", nil)
+vim.o.lines = 48
+vim.o.columns = 160
+vim.o.laststatus = 3
+local ui = require("opencode.ui.ui")
+local input = require("opencode.ui.input_window")
+local panel = require("plugin.opencode_todo_panel")
+panel.setup()
+local windows = ui.create_windows()
+state.ui.set_windows(windows)
+local prompt = assert(windows.input_win)
+local prompt_height = api.nvim_win_get_height(prompt)
+
+---@return integer?
+local function pinned()
+    -- Store notifications and window changes each schedule a redraw.
+    flush()
+    flush()
+    vim.cmd("redraw")
+    local found
+    for _, w in ipairs(api.nvim_list_wins()) do
+        if vim.bo[api.nvim_win_get_buf(w)].filetype == "opencode_todos" then
+            assert(not found, "duplicate TODO panels")
+            found = w
+        end
+    end
+    return found
+end
+
+---@param w integer
+---@return string
+local function contents(w)
+    return table.concat(api.nvim_buf_get_lines(api.nvim_win_get_buf(w), 0, -1, false), "\n")
+end
+
+---@param w integer
+---@return string
+local function summary(w)
+    return api.nvim_win_call(w, function()
+        assert(vim.fn.foldclosedend(1) == api.nvim_buf_line_count(0), "expected one closed checklist fold")
+        return vim.fn.foldtextresult(1)
+    end)
+end
+
+---@param id string
+---@param tasks table[]
+local function update(id, tasks)
+    send(id, "input.started")
+    send(id, "called", tasks)
+    send(id, "success")
+end
+
+local pin = assert(pinned())
+assert(contents(pin):find("Publish"))
+assert(not vim.bo[api.nvim_win_get_buf(pin)].modifiable)
+assert(api.nvim_win_get_config(pin).focusable)
+assert(api.nvim_get_current_win() == prompt)
+assert(api.nvim_win_get_height(prompt) == prompt_height, "pin shrank the prompt")
+assert(api.nvim_win_get_position(windows.output_win)[1] < api.nvim_win_get_position(pin)[1])
+assert(api.nvim_win_get_position(pin)[1] < api.nvim_win_get_position(prompt)[1])
+assert(api.nvim_win_get_position(windows.footer_win)[1] < api.nvim_win_get_position(pin)[1])
+
+update("live", items)
+assert(pinned() == pin and contents(pin):find("Write 日本語"))
+assert(not contents(pin):find("Publish"))
+assert(api.nvim_win_get_height(pin) == 5, "expected a heading and four tasks")
+panel.toggle()
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 1)
+assert(summary(pin):find("1/4 done, 1 cancelled: Write 日本語"))
+-- foldtextresult strips highlights, so compare the rendered title and count.
+local pos = api.nvim_win_get_position(pin)
+local title_width = vim.fn.strdisplaywidth(assert(summary(pin):match("^(.-)1/4")))
+assert(
+    vim.fn.screenattr(pos[1] + 1, pos[2] + title_width - 1) ~= vim.fn.screenattr(pos[1] + 1, pos[2] + title_width + 1),
+    "folded TODO title and progress lost their distinct highlights"
+)
+assert(api.nvim_win_get_height(prompt) == prompt_height, "collapsing enlarged the prompt")
+
+---@type {status: string, content: string}[]
+local long = {}
+for i = 1, 10 do
+    long[i] = { status = "completed", content = "Finished " .. i }
+end
+long[11] = { status = "in_progress", content = "Verify " .. ("the changes "):rep(6) }
+for i = 12, 16 do
+    long[i] = { status = "pending", content = "Next " .. i }
+end
+api.nvim_set_current_win(win)
+update("long", long)
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 1 and summary(pin):find("Verify"))
+assert(api.nvim_get_current_win() == win, "update stole editor focus")
+panel.toggle()
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 6)
+assert(api.nvim_get_current_win() == win and api.nvim_win_get_cursor(pin)[1] == 11)
+local info = vim.fn.getwininfo(pin)[1]
+assert(info.topline <= 11 and info.botline >= 11, "active task scrolled out of view")
+
+-- Enter the panel from the prompt and fold from any task in the list.
+api.nvim_set_current_win(prompt)
+vim.cmd("wincmd k")
+assert(api.nvim_get_current_win() == pin)
+---@param keys string
+local function fold(keys)
+    api.nvim_feedkeys(vim.keycode(keys), "mx", false)
+    assert(pinned() == pin and api.nvim_get_current_win() == pin, "fold changed window focus")
+end
+api.nvim_win_set_cursor(pin, { 3, 0 })
+fold("<Tab>")
+assert(api.nvim_win_get_height(pin) == 1 and summary(pin):find("Verify"))
+fold("za")
+assert(vim.fn.foldclosed(1) == -1 and api.nvim_win_get_cursor(pin)[1] == 11)
+assert(api.nvim_win_get_height(pin) == 6)
+fold("zc")
+assert(api.nvim_win_get_height(pin) == 1 and summary(pin):find("10/16 done"))
+fold("zo")
+assert(api.nvim_win_get_cursor(pin)[1] == 11)
+local finished = vim.deepcopy(long)
+for i = 11, 16 do
+    finished[i] = { status = "completed", content = "Verified " .. i }
+end
+update("completed-long", finished)
+assert(pinned() == pin and summary(pin):find("16/16 done"))
+fold("<Tab>")
+assert(vim.fn.foldclosed(1) == -1 and api.nvim_win_get_cursor(pin)[1] == 16)
+assert(vim.fn.line("w$") == 16, "last completed task is off screen")
+fold("zM")
+assert(api.nvim_win_get_height(pin) == 1 and summary(pin):find("16/16 done"))
+fold("zR")
+assert(api.nvim_win_get_height(pin) == 6 and api.nvim_win_get_cursor(pin)[1] == 16)
+api.nvim_set_current_win(win)
+
+input._hide()
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 6)
+input._show()
+assert(pinned() == pin and api.nvim_win_get_position(pin)[1] < api.nvim_win_get_position(windows.input_win)[1])
+assert(api.nvim_win_get_height(windows.input_win) == prompt_height)
+assert(api.nvim_get_current_win() == windows.input_win)
+
+-- Reflow the same list after a width change. A large prompt can also force
+-- a temporary collapse; clearing it should restore both original heights.
+update("wrapped", { { status = "in_progress", content = ("testing "):rep(10) } })
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 3)
+local width = api.nvim_win_get_width(windows.output_win)
+api.nvim_win_set_config(windows.output_win, { width = 31 })
+api.nvim_exec_autocmds("WinResized", {})
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 5)
+api.nvim_win_set_config(windows.input_win, { height = 36 })
+api.nvim_exec_autocmds("WinResized", {})
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 1)
+api.nvim_win_set_config(windows.input_win, { height = prompt_height })
+api.nvim_win_set_config(windows.output_win, { width = width })
+api.nvim_exec_autocmds("WinResized", {})
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 3)
+assert(api.nvim_win_get_height(windows.input_win) == prompt_height)
+
+update("finished", { { status = "completed", content = "All done" } })
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 1 and summary(pin):find("1/1 done"))
+panel.toggle()
+assert(pinned() == pin and contents(pin):find("All done"))
+update("new-plan", items)
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 5)
+update("finished-again", { { status = "completed", content = "Done again" } })
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 1, "manual expansion leaked into the next plan")
+update("resume", items)
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 5)
+panel.toggle()
+assert(pinned() == pin and api.nvim_win_get_height(pin) == 1)
+local other = { id = "other" }
+local second = v2.new(server, other)
+server.observations.other = second
+second._runtime.local_resource = observation._runtime.local_resource
+local release_other = second:watch({ "messages", "session" }, function() end)
+v2.ingest_snapshot(second, snapshot)
+state.store.set("active_session", other)
+assert(api.nvim_win_get_height(assert(pinned())) == 5, "compact preference leaked to another session")
+update("inactive", { { status = "in_progress", content = "Changed while away" } })
+assert(contents(assert(pinned())):find("Write 日本語"), "inactive session replaced the pinned list")
+state.store.set("active_session", nil)
+assert(not pinned(), "previous session's TODOs stayed pinned")
+release_other()
+assert(not server.observations.other, "inactive session retained a subscription")
+state.store.set("active_session", session)
+pin = assert(pinned())
+assert(api.nvim_win_get_height(pin) == 1 and summary(pin):find("Changed while away"))
+ui.hide_visible_windows(windows, true)
+assert(not pinned(), "panel remained after hiding OpenCode")
+assert(ui.restore_hidden_windows())
+pin = assert(pinned())
+assert(contents(pin):find("Changed while away"))
+todos.open()
+floating = api.nvim_get_current_buf()
 send("clear", "input.started")
 send("clear", "called", {})
 send("clear", "success")
 shown("cleared")
+assert(not pinned(), "clearing the list left a stale panel")
 vim.cmd("normal q")
 assert(not api.nvim_buf_is_valid(floating))
+ui.teardown_visible_windows(state.windows)
+flush()
 todos.open()
 floating = api.nvim_get_current_buf()
 shown("cleared")

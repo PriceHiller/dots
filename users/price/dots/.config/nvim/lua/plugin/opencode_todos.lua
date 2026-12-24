@@ -9,45 +9,58 @@ local M = {}
 -- Match render-markdown's checkbox markers, including its in-progress clock.
 local markers = { pending = "[ ]", in_progress = "[-]", completed = "[x]", cancelled = "Cancelled:" }
 
+---@class OpencodeChecklist
+---@field progress string
+---@field items {status: string, text: string}[]
+---@field active? integer
+---@field finished boolean
+
 ---V2 keeps the full replacement list in the tool input, both live and in history.
 ---@param part OpencodeFoldTool
----@return string progress, string[] lines, string? active
+---@return OpencodeChecklist? list, string progress
 local function checklist(part)
     if part.state ~= "completed" then
-        return part.state == "error" and "update failed" or "updating", {}
+        return nil, part.state == "error" and "update failed" or "updating"
     end
     local todos = part.input and part.input.todos
     if type(todos) ~= "table" or not vim.islist(todos) then
-        return "unavailable", {}
+        return nil, "unavailable"
     end
     if #todos == 0 then
-        return "cleared", {}
+        return nil, "cleared"
     end
 
-    ---@type string[]
-    local lines = {}
+    ---@type OpencodeChecklist
+    local list = { items = {}, progress = "", finished = false }
     local done, cancelled = 0, 0
-    ---@type string?
-    local active
-    for _, item in ipairs(todos) do
+    for i, item in ipairs(todos) do
         if type(item) ~= "table" or type(item.content) ~= "string" or not markers[item.status] then
-            return "unavailable", {}
+            return nil, "unavailable"
         end
-        local text = item.content:gsub("[\r\n\t]+", " ")
-        lines[#lines + 1] = "- " .. markers[item.status] .. " " .. text
+        list.items[i] = { status = item.status, text = item.content:gsub("[\r\n\t]+", " ") }
         if item.status == "completed" then
             done = done + 1
         elseif item.status == "cancelled" then
             cancelled = cancelled + 1
         elseif item.status == "in_progress" then
-            active = active or text
+            list.active = list.active or i
         end
     end
     local progress = ("%d/%d done"):format(done, #todos)
     if cancelled > 0 then
         progress = progress .. (", %d cancelled"):format(cancelled)
     end
-    return progress, lines, active
+    list.progress = progress
+    list.finished = done + cancelled == #todos
+    return list, progress
+end
+
+---@param list OpencodeChecklist
+---@return string[]
+local function markdown(list)
+    return vim.tbl_map(function(item)
+        return "- " .. markers[item.status] .. " " .. item.text
+    end, list.items)
 end
 
 ---@type ToolFormatter
@@ -56,38 +69,39 @@ M.formatter = {
         if part.todos then
             return builtin.format(output, part)
         end
-        local progress, lines = checklist(part)
+        local list, progress = checklist(part)
         utils.format_action(output, icons.get("plan"), "TODOs", progress, utils.get_duration_text(part))
         local tools = require("opencode.config").ui.output.tools
-        if tools.show_output or tools.use_folds then
-            output:add_lines(lines)
+        if list and (tools.show_output or tools.use_folds) then
+            output:add_lines(markdown(list))
         end
     end,
     summary = function(part)
         if part.todos and builtin.summary then
             return builtin.summary(part)
         end
-        local progress, _, active = checklist(part)
+        local list, progress = checklist(part)
+        local active = list and list.active and list.items[list.active].text
         return icons.get("plan"), "TODOs", progress .. (active and ": " .. active or "")
     end,
 }
 
 ---@param observed OpencodeObservationState
----@return string[]
-local function current_lines(observed)
+---@return OpencodeChecklist? list, string message
+function M.current(observed)
     local sync = observed.sync
     if sync.messages.state == "error" or sync.session.state == "error" then
-        return { "Could not sync session TODOs." }
+        return nil, "Could not sync session TODOs."
     end
     if sync.messages.state ~= "current" or sync.session.state ~= "current" then
-        return { "Loading TODOs…" }
+        return nil, "Loading TODOs…"
     end
 
     local order, revert = observed.entry_order, observed.session.revert
     -- A zero-based revert index is also the number of entries before it.
     local last = revert and vim.fn.index(order, revert.messageID) or #order
     if last == -1 then
-        return { "Load older history with gg in OpenCode output to see TODOs before the revert." }
+        return nil, "Load older history with gg in OpenCode output to see TODOs before the revert."
     end
     for i = last, 1, -1 do
         local entry = observed.entries_by_id[order[i]]
@@ -95,18 +109,26 @@ local function current_lines(observed)
             for j = #entry.content, 1, -1 do
                 local part = entry.content[j]
                 if part.kind == "tool" and part.name == "todowrite" and part.state == "completed" then
-                    local progress, lines = checklist(part)
-                    return #lines > 0 and lines or { "TODOs " .. progress }
+                    local list, progress = checklist(part)
+                    return list, "TODOs " .. progress
                 end
             end
         end
     end
-    return { "No TODOs in loaded history." }
+    return nil, "No TODOs in loaded history."
+end
+
+---@return OpencodeObservation?
+function M.active_observation()
+    local server = state.opencode_server
+    if server and server.protocol == "v2" then
+        return state.session.active_observation()
+    end
 end
 
 function M.open()
     local server = state.opencode_server
-    local observation = server and server.protocol == "v2" and state.session.active_observation()
+    local observation = M.active_observation()
     if not observation then
         vim.notify("Open an Opencode V2 session first")
         return
@@ -149,7 +171,8 @@ function M.open()
             close()
             return
         end
-        local lines = current_lines(observation:read())
+        local list, message = M.current(observation:read())
+        local lines = list and markdown(list) or { message }
         if vim.deep_equal(lines, previous) then
             return
         end
