@@ -1182,6 +1182,7 @@ return {
                         return conditions.buffer_matches({
                             buftype = { "nofile", "prompt", "quickfix", "terminal" },
                             filetype = {
+                                "opencode_diff_comment",
                                 "fugitive",
                                 "Trouble",
                                 "dashboard",
