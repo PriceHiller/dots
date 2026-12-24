@@ -156,6 +156,9 @@ rawset(state, "windows", nil)
 vim.o.lines = 48
 vim.o.columns = 160
 vim.o.laststatus = 3
+for _, plugin in ipairs({ "nvim-ufo", "promise-async" }) do
+    vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/" .. plugin)
+end
 local ui = require("opencode.ui.ui")
 local input = require("opencode.ui.input_window")
 local panel = require("plugin.opencode_todo_panel")
@@ -196,6 +199,17 @@ local function summary(w)
     end)
 end
 
+---@param w integer
+---@return string
+local function rendered_fold(w)
+    local pos = api.nvim_win_get_position(w)
+    local cells = {}
+    for col = pos[2] + 1, pos[2] + api.nvim_win_get_width(w) do
+        cells[#cells + 1] = vim.fn.screenstring(pos[1] + 1, col)
+    end
+    return table.concat(cells)
+end
+
 ---@param id string
 ---@param tasks table[]
 local function update(id, tasks)
@@ -220,10 +234,16 @@ assert(not contents(pin):find("Publish"))
 assert(api.nvim_win_get_height(pin) == 5, "expected a heading and four tasks")
 panel.toggle()
 assert(pinned() == pin and api.nvim_win_get_height(pin) == 1)
-assert(summary(pin):find("1/4 done, 1 cancelled: Write 日本語"))
+-- UFO may lazy-load after the TODO panel is already visible.
+require("ufo").setup(require("plugins.configs.nvim-ufo")[1].opts())
+assert(pinned() == pin)
+local folded = summary(pin)
+assert(folded:find("1/4 done, 1 cancelled: Write 日本語", 1, true), "unexpected TODO fold text: " .. folded)
+local row = rendered_fold(pin)
+assert(row:find("TODOs 1/4 done, 1 cancelled: Write", 1, true), "unexpected rendered TODO fold: " .. row)
 -- foldtextresult strips highlights, so compare the rendered title and count.
 local pos = api.nvim_win_get_position(pin)
-local title_width = vim.fn.strdisplaywidth(assert(summary(pin):match("^(.-)1/4")))
+local title_width = vim.fn.strdisplaywidth(assert(folded:match("^(.-)1/4")))
 assert(
     vim.fn.screenattr(pos[1] + 1, pos[2] + title_width - 1) ~= vim.fn.screenattr(pos[1] + 1, pos[2] + title_width + 1),
     "folded TODO title and progress lost their distinct highlights"
@@ -242,6 +262,7 @@ end
 api.nvim_set_current_win(win)
 update("long", long)
 assert(pinned() == pin and api.nvim_win_get_height(pin) == 1 and summary(pin):find("Verify"))
+assert(rendered_fold(pin):find("TODOs 10/16 done: Verify", 1, true), "collapsed TODO summary did not update")
 assert(api.nvim_get_current_win() == win, "update stole editor focus")
 panel.toggle()
 assert(pinned() == pin and api.nvim_win_get_height(pin) == 6)

@@ -95,7 +95,14 @@ return {
             })
 
             -- Show numbers for fold text
-            local handler = function(virtText, lnum, endLnum, width, truncate)
+            ---@type UfoFoldVirtTextHandler
+            local handler = function(virtText, lnum, endLnum, width, truncate, ctx)
+                -- Disabling UFO's fold provider doesn't disable its fold text.
+                local summary = vim.b[ctx.bufnr].opencode_todo_summary
+                if summary then
+                    return summary
+                end
+
                 local newVirtText = {}
                 local suffix = ("... 󰁂 %d "):format(endLnum - lnum)
                 local sufWidth = vim.fn.strdisplaywidth(suffix)
