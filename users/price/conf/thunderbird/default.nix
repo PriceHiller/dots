@@ -254,10 +254,21 @@ in
         maildirBasePath = "${config.xdg.dataHome}/mail/";
         accounts =
           let
-            setReplyLocation = id: {
-              "mail.identity.id_${id}.reply_on_top" = 1;
-              "mail.identity.id_${id}.sig_bottom" = false;
-            };
+            accountSettings =
+              id:
+              clib.attrsToMozillaPref {
+                mail = {
+                  identity."id_${id}" = {
+                    reply_on_top = 1;
+                    sig_bottom = false;
+                  };
+                  server."server_${id}" = {
+                    check_all_folders_for_new = true;
+                    check_new_mail = true;
+                    check_time = 2;
+                  };
+                };
+              };
           in
           {
             "price@pricehiller.com" = rec {
@@ -272,7 +283,7 @@ in
               thunderbird = {
                 enable = true;
                 messageFilters = thunderbirdFilters;
-                settings = id: (setReplyLocation id);
+                settings = accountSettings;
               };
               imap = {
                 host = "imap.purelymail.com";
@@ -295,7 +306,7 @@ in
               thunderbird = {
                 enable = true;
                 messageFilters = thunderbirdFilters;
-                settings = id: (setReplyLocation id);
+                settings = accountSettings;
               };
               imap = {
                 host = "imap.purelymail.com";
@@ -314,7 +325,7 @@ in
               thunderbird = {
                 enable = true;
                 messageFilters = thunderbirdFilters;
-                settings = id: (setReplyLocation id);
+                settings = accountSettings;
               };
               imap = {
                 host = "imap.purelymail.com";
@@ -335,7 +346,7 @@ in
               thunderbird = {
                 enable = true;
                 messageFilters = thunderbirdFilters;
-                settings = id: (setReplyLocation id);
+                settings = accountSettings;
               };
             };
           };
